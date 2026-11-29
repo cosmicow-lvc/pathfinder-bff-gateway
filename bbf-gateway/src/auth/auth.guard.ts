@@ -1,0 +1,80 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  InternalServerErrorException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { GqlExecutionContext } from '@nestjs/graphql';
+import type { Request } from 'express';
+import { AuthGrpcClient } from '../auth-grpc/auth-grpc.service.js';
+import type { User } from '../auth-grpc/auth-grpc.types.js';
+import { getCorrelationId } from '../common/correlation/correlation.js';
+import { ROLES_KEY } from './roles.decorator.js';
+
+interface AuthenticatedRequest extends Request {
+  correlationId?: string;
+  user?: User;
+}
+
+interface GraphqlContext {
+  req: AuthenticatedRequest;
+}
+
+@Injectable()
+export class AuthGuard implements CanActivate {
+  constructor(
+    private readonly authGrpcClient: Pick<AuthGrpcClient, 'validateToken'>,
+    private readonly reflector: Reflector,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (context.getType<string>() !== 'graphql') {
+      return true;
+    }
+
+    const graphqlContext = GqlExecutionContext.create(context);
+    const request = graphqlContext.getContext<GraphqlContext>().req;
+    const authorization = request.headers.authorization?.trim() ?? '';
+    const token = /^Bearer\s+(\S+)$/i.exec(authorization)?.[1];
+
+    if (!token) {
+      throw new UnauthorizedException('A bearer access token is required');
+    }
+
+    const correlationId = request.correlationId ?? getCorrelationId();
+    if (!correlationId) {
+      throw new InternalServerErrorException('Correlation ID is unavailable');
+    }
+
+    const validation = await this.authGrpcClient.validateToken(
+      { accessToken: token },
+      correlationId,
+    );
+
+    if (!validation.valid || !validation.user) {
+      throw new UnauthorizedException('The access token is invalid');
+    }
+
+    request.user = validation.user;
+
+    const requiredRoles =
+      this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]) ?? [];
+
+    if (
+      requiredRoles.length > 0 &&
+      !requiredRoles.some((requiredRole) =>
+        validation.user?.roles.some((role) => role.nombre === requiredRole),
+      )
+    ) {
+      throw new ForbiddenException('You do not have the required role');
+    }
+
+    return true;
+  }
+}

@@ -1,4 +1,5 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Roles } from '../auth/roles.decorator.js';
 import { RutasService } from './rutas.service.js';
 import {
   City,
@@ -35,6 +36,7 @@ export class RutasResolver {
   }
 
   @Mutation(() => City, { name: 'createCity' })
+  @Roles('ADMIN')
   createCity(
     @Args('input', { type: () => CityInput }) input: CityInput,
   ): Promise<City> {
@@ -42,6 +44,7 @@ export class RutasResolver {
   }
 
   @Mutation(() => City, { name: 'updateCity' })
+  @Roles('ADMIN')
   updateCity(
     @Args('id') id: string,
     @Args('input', { type: () => CityInput }) input: CityInput,
@@ -50,11 +53,13 @@ export class RutasResolver {
   }
 
   @Mutation(() => Boolean, { name: 'deleteCity' })
+  @Roles('ADMIN')
   deleteCity(@Args('id') id: string): Promise<boolean> {
     return this.rutasService.deleteCity(id);
   }
 
   @Mutation(() => Ruta, { name: 'createRuta' })
+  @Roles('ADMIN')
   createRuta(
     @Args('input', { type: () => RutaInput }) input: RutaInput,
   ): Promise<Ruta> {
@@ -62,6 +67,7 @@ export class RutasResolver {
   }
 
   @Mutation(() => Boolean, { name: 'deleteRuta' })
+  @Roles('ADMIN')
   deleteRuta(@Args('id') id: string): Promise<boolean> {
     return this.rutasService.deleteRuta(id);
   }

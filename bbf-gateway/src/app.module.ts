@@ -1,14 +1,16 @@
 import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { AuthGrpcModule } from './auth-grpc/auth-grpc.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { BusesModule } from './buses/buses.module.js';
 import { McpOptimizerModule } from './mcp-optimizer/mcp-optimizer.module.js';
 import { RutasModule } from './rutas/rutas.module.js';
 import { CorrelationMiddleware } from './common/correlation/correlation.js';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
+import { AuthGuard } from './auth/auth.guard.js';
 import { Request, Response } from 'express';
 
 @Module({
@@ -25,12 +27,14 @@ import { Request, Response } from 'express';
       }) => ({ req, res }),
     }),
     AuthGrpcModule,
+    BusesModule,
     McpOptimizerModule,
     RutasModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
+    { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })
