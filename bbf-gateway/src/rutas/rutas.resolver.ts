@@ -11,10 +11,18 @@ import {
   TravelFilter,
   UpdateTravelInput,
 } from './rutas.types.js';
+import type { OptimizeRouteInput } from './rutas.types.js';
 
 @Resolver()
 export class RutasResolver {
   constructor(private readonly rutasService: RutasService) {}
+
+  @Query(() => Object, { name: 'optimizeRoute' })
+  optimizeRoute(
+    @Args('input') input: OptimizeRouteInput,
+  ) {
+    return this.rutasService.optimizeRoute(input);
+  }
 
   @Query(() => [City], { name: 'cities' })
   cities(@Args('pais', { nullable: true }) pais?: string): Promise<City[]> {

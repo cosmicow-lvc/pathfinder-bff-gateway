@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { BusesModule } from '../buses/buses.module.js';
 import { KafkaRequestReplyModule } from '../kafka-request-reply/kafka-request-reply.module.js';
+import { McpOptimizerModule } from '../mcp-optimizer/mcp-optimizer.module.js';
 import { RutasResolver } from './rutas.resolver.js';
 import { RutasService } from './rutas.service.js';
 
@@ -23,6 +24,7 @@ const RUTAS_REQUEST_TOPICS = [
 @Module({
   imports: [
     BusesModule,
+    McpOptimizerModule,
     KafkaRequestReplyModule.register({
       clientId: process.env.KAFKA_CLIENT_ID?.trim() || 'bff-gateway',
       brokers: (process.env.KAFKA_BROKERS?.trim() || 'localhost:9092')

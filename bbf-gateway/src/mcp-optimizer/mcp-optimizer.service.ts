@@ -52,7 +52,7 @@ export class McpOptimizerService {
 
   async optimize(
     request: OptimizeRequest,
-    correlationId = randomUUID(),
+    correlationId: string = randomUUID(),
   ): Promise<OptimizeResponse> {
     try {
       const response = await firstValueFrom(

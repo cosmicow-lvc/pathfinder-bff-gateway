@@ -7,6 +7,16 @@ import {
   AppError,
   ErrorCode,
 } from '../common/errors/app-error.js';
+import { getCorrelationId } from '../common/correlation/correlation.js';
+import {
+  McpOptimizerError,
+  McpOptimizerService,
+} from '../mcp-optimizer/mcp-optimizer.service.js';
+import {
+  OptimizationCriterion,
+  OptimizeRequest,
+  OptimizeResponse,
+} from '../mcp-optimizer/mcp-optimizer.types.js';
 import {
   City,
   CityInput,
@@ -34,7 +44,117 @@ export class RutasService {
   constructor(
     private readonly kafka: KafkaRequestReplyClient,
     private readonly busesService: BusesService,
+    private readonly mcpOptimizer?: McpOptimizerService,
   ) {}
+
+  async optimizeRoute(input: {
+    inicioId: string;
+    destinoId: string;
+    criterio?: OptimizationCriterion;
+  }): Promise<{
+    recommended: Travel;
+    justificacion: string;
+    alternativas: Travel[];
+  }> {
+    if (!this.mcpOptimizer) {
+      throw new AppError(
+        'UPSTREAM_ERROR',
+        'El optimizador de rutas no está disponible',
+      );
+    }
+
+    try {
+      const [inicio, destino, rutas, travels] = await Promise.all([
+        this.getCity(input.inicioId),
+        this.getCity(input.destinoId),
+        this.listRutas(input.inicioId, input.destinoId),
+        this.listTravels({
+          inicioId: input.inicioId,
+          destinoId: input.destinoId,
+          soloActivos: true,
+        }),
+      ]);
+
+      if (rutas.length === 0) {
+        throw new AppError(
+          'NOT_FOUND',
+          'No existe una ruta entre las ciudades indicadas',
+        );
+      }
+
+      const optimizerRequest: OptimizeRequest = {
+        ...(input.criterio ? { criterio: input.criterio } : {}),
+        inicio: {
+          id: inicio.id,
+          nombre: inicio.nombre,
+          pais: inicio.pais,
+          region: inicio.region,
+        },
+        destino: {
+          id: destino.id,
+          nombre: destino.nombre,
+          pais: destino.pais,
+          region: destino.region,
+        },
+        travels: travels.map((travel) => ({
+          id: travel.id,
+          costo: travel.costo,
+          divisa: travel.divisa,
+          duracionMinutos: travel.duracionMinutos,
+          horaSalida: travel.horaSalida,
+          diasOperacion: travel.diasOperacion,
+          bus: {
+            id: travel.bus.id,
+            patente: travel.bus.patente,
+            empresa: travel.bus.empresa,
+            estado: travel.bus.estado,
+          },
+        })),
+      };
+
+      const correlationId = getCorrelationId();
+      const result: OptimizeResponse = correlationId
+        ? await this.mcpOptimizer.optimize(optimizerRequest, correlationId)
+        : await this.mcpOptimizer.optimize(optimizerRequest);
+      const travelsById = new Map(
+        travels.map((travel) => [travel.id, travel]),
+      );
+      const recommended = travelsById.get(result.recommendedTravelId);
+
+      if (!recommended) {
+        throw new AppError(
+          'UPSTREAM_ERROR',
+          'El optimizador devolvió una recomendación inválida',
+        );
+      }
+
+      return {
+        recommended,
+        justificacion: result.justificacion,
+        alternativas: result.alternativas
+          .map((id) => travelsById.get(id))
+          .filter((travel): travel is Travel => travel !== undefined),
+      };
+    } catch (error) {
+      if (error instanceof McpOptimizerError) {
+        throw new AppError(
+          error.code === 'UNAUTHENTICATED'
+            ? 'UNAUTHENTICATED'
+            : error.code === 'FORBIDDEN'
+              ? 'FORBIDDEN'
+              : error.code === 'TIMEOUT'
+                ? 'TIMEOUT'
+                : error.code === 'BAD_REQUEST'
+                  ? 'BAD_REQUEST'
+                  : error.code === 'INTERNAL'
+                    ? 'INTERNAL'
+                    : 'UPSTREAM_ERROR',
+          error.message,
+        );
+      }
+      throw error;
+    }
+  }
 
   listCities(pais?: string): Promise<City[]> {
     return this.request<City[]>('rutas.city.list', {

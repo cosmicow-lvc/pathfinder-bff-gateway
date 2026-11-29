@@ -1,4 +1,5 @@
 export type OptimizationCriterion = 'CHEAPEST' | 'FASTEST' | 'BALANCED';
+export type OptimizationCriteria = OptimizationCriterion;
 
 export interface OptimizeCity {
   id: string;

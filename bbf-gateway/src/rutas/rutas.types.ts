@@ -1,5 +1,6 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { Bus } from '../buses/buses.types.js';
+import { OptimizationCriterion } from '../mcp-optimizer/mcp-optimizer.types.js';
 
 @ObjectType('City')
 export class City {
@@ -157,6 +158,12 @@ export interface RawTravel {
   activo: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface OptimizeRouteInput {
+  inicioId: string;
+  destinoId: string;
+  criterio?: OptimizationCriterion;
 }
 
 export interface KafkaEnvelope<T> {
