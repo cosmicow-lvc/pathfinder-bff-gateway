@@ -75,6 +75,16 @@ describe('BusesService', () => {
     );
   });
 
+  it('lists buses by ids for batch travel hydration', async () => {
+    kafka.request.mockResolvedValue({ ok: true, data: [] });
+
+    await service.listBuses(undefined, ['bus-1', 'bus-2']);
+
+    expect(kafka.request).toHaveBeenCalledWith('buses.bus.list', {
+      ids: ['bus-1', 'bus-2'],
+    });
+  });
+
   it('maps Kafka errors and timeouts to application errors', async () => {
     kafka.request.mockResolvedValue({
       ok: false,

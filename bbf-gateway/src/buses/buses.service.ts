@@ -26,11 +26,11 @@ const KAFKA_ERROR_CODES = new Set<ErrorCode>([
 export class BusesService {
   constructor(private readonly kafka: KafkaRequestReplyClient) {}
 
-  listBuses(estado?: BusStatus): Promise<Bus[]> {
-    return this.request<Bus[]>(
-      'buses.bus.list',
-      estado ? { estado } : {},
-    );
+  listBuses(estado?: BusStatus, ids?: string[]): Promise<Bus[]> {
+    const payload: { estado?: BusStatus; ids?: string[] } = {};
+    if (estado) payload.estado = estado;
+    if (ids?.length) payload.ids = ids;
+    return this.request<Bus[]>('buses.bus.list', payload);
   }
 
   getBus(id: string): Promise<Bus> {

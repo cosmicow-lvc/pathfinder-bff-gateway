@@ -4,8 +4,12 @@ import { RutasService } from './rutas.service.js';
 import {
   City,
   CityInput,
+  CreateTravelInput,
   Ruta,
   RutaInput,
+  Travel,
+  TravelFilter,
+  UpdateTravelInput,
 } from './rutas.types.js';
 
 @Resolver()
@@ -70,5 +74,37 @@ export class RutasResolver {
   @Roles('ADMIN')
   deleteRuta(@Args('id') id: string): Promise<boolean> {
     return this.rutasService.deleteRuta(id);
+  }
+
+  @Query(() => [Travel], { name: 'travels' })
+  travels(
+    @Args('filter', { type: () => TravelFilter, nullable: true })
+    filter?: TravelFilter,
+  ): Promise<Travel[]> {
+    return this.rutasService.listTravels(filter);
+  }
+
+  @Query(() => Travel, { name: 'travel', nullable: true })
+  travel(@Args('id') id: string): Promise<Travel> {
+    return this.rutasService.getTravel(id);
+  }
+
+  @Mutation(() => Travel, { name: 'createTravel' })
+  @Roles('ADMIN')
+  createTravel(
+    @Args('input', { type: () => CreateTravelInput })
+    input: CreateTravelInput,
+  ): Promise<Travel> {
+    return this.rutasService.createTravel(input);
+  }
+
+  @Mutation(() => Travel, { name: 'updateTravel' })
+  @Roles('ADMIN')
+  updateTravel(
+    @Args('id') id: string,
+    @Args('input', { type: () => UpdateTravelInput })
+    input: UpdateTravelInput,
+  ): Promise<Travel> {
+    return this.rutasService.updateTravel(id, input);
   }
 }
