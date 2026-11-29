@@ -1,8 +1,13 @@
 import 'reflect-metadata';
-import { ExecutionContext, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { AuthGuard } from './auth.guard.js';
+import { Public } from './public.decorator.js';
 import { Roles } from './roles.decorator.js';
 import type { User } from '../auth-grpc/auth-grpc.types.js';
 import type { AuthGrpcClient } from '../auth-grpc/auth-grpc.service.js';
@@ -65,6 +70,17 @@ describe('AuthGuard', () => {
     await expect(guard.canActivate(executionContext)).resolves.toBe(true);
   });
 
+  it('allows public GraphQL operations without validating a token', async () => {
+    const { guard, executionContext, validateToken, resolver } = createGuard({
+      headers: {} as Request['headers'],
+    });
+    const descriptor = Object.getOwnPropertyDescriptor(resolver, 'operation');
+    Public()(resolver, 'operation', descriptor!);
+
+    await expect(guard.canActivate(executionContext)).resolves.toBe(true);
+    expect(validateToken).not.toHaveBeenCalled();
+  });
+
   it('validates the token and attaches the user to the request', async () => {
     const request = {
       headers: { authorization: 'Bearer access-token' },
@@ -84,7 +100,9 @@ describe('AuthGuard', () => {
   it('rejects tokens that ValidateToken reports as invalid', async () => {
     const { guard, executionContext } = createGuard(
       {
-        headers: { authorization: 'Bearer expired-token' } as Request['headers'],
+        headers: {
+          authorization: 'Bearer expired-token',
+        } as Request['headers'],
         correlationId: 'correlation-123',
       },
       { valid: false, reason: 'expired' },

@@ -1,8 +1,14 @@
-import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
+import {
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
+} from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { AuthGrpcModule } from './auth-grpc/auth-grpc.module.js';
+import { AuthModule } from './auth/auth.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { BusesModule } from './buses/buses.module.js';
@@ -18,15 +24,13 @@ import { Request, Response } from 'express';
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
       typePaths: ['./contracts/schema.graphql'],
-      context: ({
+      context: ({ req, res }: { req: Request; res: Response }) => ({
         req,
         res,
-      }: {
-        req: Request;
-        res: Response;
-      }) => ({ req, res }),
+      }),
     }),
     AuthGrpcModule,
+    AuthModule,
     BusesModule,
     McpOptimizerModule,
     RutasModule,

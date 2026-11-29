@@ -12,6 +12,7 @@ import type { Request } from 'express';
 import { AuthGrpcClient } from '../auth-grpc/auth-grpc.service.js';
 import type { User } from '../auth-grpc/auth-grpc.types.js';
 import { getCorrelationId } from '../common/correlation/correlation.js';
+import { IS_PUBLIC_KEY } from './public.decorator.js';
 import { ROLES_KEY } from './roles.decorator.js';
 
 interface AuthenticatedRequest extends Request {
@@ -32,6 +33,14 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType<string>() !== 'graphql') {
+      return true;
+    }
+
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) {
       return true;
     }
 
