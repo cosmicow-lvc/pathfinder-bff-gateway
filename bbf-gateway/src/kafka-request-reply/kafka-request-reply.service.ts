@@ -11,6 +11,8 @@ import {
   KAFKA_REQUEST_REPLY_OPTIONS,
   KafkaRequestReplyModuleOptions,
 } from './kafka-request-reply.module.js';
+import { getCorrelationId } from '../common/correlation/correlation.js';
+import { randomUUID } from 'node:crypto';
 
 @Injectable()
 export class KafkaRequestReplyClient implements OnModuleInit, OnModuleDestroy {
@@ -55,7 +57,13 @@ export class KafkaRequestReplyClient implements OnModuleInit, OnModuleDestroy {
     try {
       return await firstValueFrom(
         this.client
-          .send<TResponse, TRequest>(topic, payload)
+          .send<TResponse, TRequest>(topic, {
+            value: payload,
+            headers: {
+              'x-correlation-id':
+                getCorrelationId() ?? randomUUID(),
+            },
+          } as TRequest)
           .pipe(timeout({ first: timeoutMs })),
       );
     } catch (error) {

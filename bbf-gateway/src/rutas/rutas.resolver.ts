@@ -1,0 +1,68 @@
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { RutasService } from './rutas.service.js';
+import {
+  City,
+  CityInput,
+  Ruta,
+  RutaInput,
+} from './rutas.types.js';
+
+@Resolver()
+export class RutasResolver {
+  constructor(private readonly rutasService: RutasService) {}
+
+  @Query(() => [City], { name: 'cities' })
+  cities(@Args('pais', { nullable: true }) pais?: string): Promise<City[]> {
+    return this.rutasService.listCities(pais);
+  }
+
+  @Query(() => City, { name: 'city', nullable: true })
+  city(@Args('id') id: string): Promise<City> {
+    return this.rutasService.getCity(id);
+  }
+
+  @Query(() => [Ruta], { name: 'rutas' })
+  rutas(
+    @Args('inicioId', { nullable: true }) inicioId?: string,
+    @Args('destinoId', { nullable: true }) destinoId?: string,
+  ): Promise<Ruta[]> {
+    return this.rutasService.listRutas(inicioId, destinoId);
+  }
+
+  @Query(() => Ruta, { name: 'ruta', nullable: true })
+  ruta(@Args('id') id: string): Promise<Ruta> {
+    return this.rutasService.getRuta(id);
+  }
+
+  @Mutation(() => City, { name: 'createCity' })
+  createCity(
+    @Args('input', { type: () => CityInput }) input: CityInput,
+  ): Promise<City> {
+    return this.rutasService.createCity(input);
+  }
+
+  @Mutation(() => City, { name: 'updateCity' })
+  updateCity(
+    @Args('id') id: string,
+    @Args('input', { type: () => CityInput }) input: CityInput,
+  ): Promise<City> {
+    return this.rutasService.updateCity(id, input);
+  }
+
+  @Mutation(() => Boolean, { name: 'deleteCity' })
+  deleteCity(@Args('id') id: string): Promise<boolean> {
+    return this.rutasService.deleteCity(id);
+  }
+
+  @Mutation(() => Ruta, { name: 'createRuta' })
+  createRuta(
+    @Args('input', { type: () => RutaInput }) input: RutaInput,
+  ): Promise<Ruta> {
+    return this.rutasService.createRuta(input);
+  }
+
+  @Mutation(() => Boolean, { name: 'deleteRuta' })
+  deleteRuta(@Args('id') id: string): Promise<boolean> {
+    return this.rutasService.deleteRuta(id);
+  }
+}

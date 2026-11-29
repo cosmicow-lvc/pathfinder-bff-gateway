@@ -47,7 +47,15 @@ describe('KafkaRequestReplyClient', () => {
     await expect(
       client.request('orders', { orderId: '123' }),
     ).resolves.toEqual({ accepted: true });
-    expect(kafka.send).toHaveBeenCalledWith('orders', { orderId: '123' });
+    expect(kafka.send).toHaveBeenCalledWith(
+      'orders',
+      expect.objectContaining({
+        value: { orderId: '123' },
+        headers: expect.objectContaining({
+          'x-correlation-id': expect.any(String),
+        }),
+      }),
+    );
   });
 
   it('rejects when the reply does not arrive before the timeout', async () => {
