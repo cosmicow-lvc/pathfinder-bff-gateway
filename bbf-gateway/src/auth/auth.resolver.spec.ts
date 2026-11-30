@@ -20,6 +20,7 @@ describe('AuthResolver', () => {
     register: ReturnType<typeof vi.fn>;
     login: ReturnType<typeof vi.fn>;
     refreshToken: ReturnType<typeof vi.fn>;
+    logout: ReturnType<typeof vi.fn>;
   };
   let resolver: AuthResolver;
 
@@ -28,6 +29,7 @@ describe('AuthResolver', () => {
       register: vi.fn().mockResolvedValue(grpcResponse),
       login: vi.fn().mockResolvedValue(grpcResponse),
       refreshToken: vi.fn().mockResolvedValue(grpcResponse),
+      logout: vi.fn().mockResolvedValue({ success: true }),
     };
     resolver = new AuthResolver(grpcClient as unknown as AuthGrpcClient);
   });
@@ -98,5 +100,81 @@ describe('AuthResolver', () => {
     );
 
     expect(result.refreshToken).toBeNull();
+  });
+
+  it('returns me from the authenticated request context', () => {
+    const result = resolver.me({
+      correlationId: 'correlation-me',
+      headers: { authorization: 'Bearer access-token' },
+      user: grpcResponse.user,
+    });
+
+    expect(result).toMatchObject({
+      id: 'user-id',
+      email: 'user@example.com',
+      nombre: 'User',
+      activo: true,
+    });
+    expect(result.createdAt).toEqual(new Date('2024-12-31T00:00:00.000Z'));
+  });
+
+  it('rejects me when the authenticated user is absent', () => {
+    expect(() =>
+      resolver.me({
+        correlationId: 'correlation-me',
+        headers: { authorization: 'Bearer access-token' },
+      }),
+    ).toThrow('The authenticated user is unavailable');
+  });
+
+  it('rejects me with an invalid request context', () => {
+    expect(() => resolver.me(null as never)).toThrow();
+  });
+
+  it('logs out through gRPC using the bearer token', async () => {
+    await expect(
+      resolver.logout({
+        correlationId: 'correlation-logout',
+        headers: { authorization: 'Bearer access-token' },
+      }),
+    ).resolves.toBe(true);
+
+    expect(grpcClient.logout).toHaveBeenCalledWith(
+      { accessToken: 'access-token' },
+      'correlation-logout',
+    );
+  });
+
+  it('returns false when the auth service cannot find the session', async () => {
+    grpcClient.logout.mockResolvedValue({ success: false });
+
+    await expect(
+      resolver.logout({
+        correlationId: 'correlation-logout',
+        headers: { authorization: 'Bearer unknown-token' },
+      }),
+    ).resolves.toBe(false);
+  });
+
+  it('maps logout gRPC errors to a service unavailable error', async () => {
+    grpcClient.logout.mockRejectedValue(new Error('gRPC unavailable'));
+
+    await expect(
+      resolver.logout({
+        correlationId: 'correlation-logout',
+        headers: { authorization: 'Bearer access-token' },
+      }),
+    ).rejects.toMatchObject({
+      code: 'UPSTREAM_ERROR',
+    });
+  });
+
+  it('rejects logout without a bearer token', async () => {
+    await expect(
+      resolver.logout({
+        correlationId: 'correlation-logout',
+        headers: {},
+      }),
+    ).rejects.toThrow('A bearer access token is required');
   });
 });

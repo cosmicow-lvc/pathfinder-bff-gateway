@@ -85,6 +85,7 @@ type OptimizationResult {
 scalar Time
 
 type Query {
+  me: User!
   buses(estado: BusStatus): [Bus!]!
   bus(id: ID!): Bus
   drivers: [Driver!]!
@@ -117,6 +118,7 @@ input TravelFilter {
 }
 
 type Mutation {
+  logout: Boolean!
   register(input: RegisterInput!): AuthPayload!
   login(input: LoginInput!): AuthPayload!
   refreshToken(refreshToken: String!): AuthPayload!

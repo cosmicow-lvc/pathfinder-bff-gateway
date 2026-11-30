@@ -20,6 +20,7 @@ describe('AuthGrpcClient', () => {
   let authService: {
     login: ReturnType<typeof vi.fn>;
     validateToken: ReturnType<typeof vi.fn>;
+    logout: ReturnType<typeof vi.fn>;
   };
   let client: AuthGrpcClient;
 
@@ -29,6 +30,7 @@ describe('AuthGrpcClient', () => {
       validateToken: vi
         .fn()
         .mockReturnValue(of({ valid: false, reason: 'expired' })),
+      logout: vi.fn().mockReturnValue(of({ success: true })),
     };
     const grpcClient = {
       getService: vi.fn().mockReturnValue(authService),
@@ -66,5 +68,19 @@ describe('AuthGrpcClient', () => {
     ).rejects.toThrow('non-empty correlationId');
 
     expect(authService.login).not.toHaveBeenCalled();
+  });
+
+  it('forwards logout and correlation metadata to the auth RPC', async () => {
+    await expect(
+      client.logout(
+        { accessToken: 'access-token' },
+        'correlation-logout',
+      ),
+    ).resolves.toEqual({ success: true });
+
+    expect(authService.logout).toHaveBeenCalledWith(
+      { accessToken: 'access-token' },
+      expect.any(Metadata),
+    );
   });
 });
