@@ -28,7 +28,7 @@ export class BusesService {
   }
 
   async getBus(id: string): Promise<Bus> {
-    const bus = await this.request<Bus>('buses.bus.get', { id });
+    const bus = await this.request<Bus>('buses.bus.get', { busId: id });
     return { ...bus, updatedAt: new Date(bus.updatedAt) };
   }
 
