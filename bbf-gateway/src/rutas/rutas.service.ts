@@ -319,8 +319,8 @@ export class RutasService {
       horaSalida: rawTravel.horaSalida,
       diasOperacion: rawTravel.diasOperacion,
       activo: rawTravel.activo,
-      createdAt: rawTravel.createdAt,
-      updatedAt: rawTravel.updatedAt,
+      createdAt: new Date(rawTravel.createdAt),
+      updatedAt: new Date(rawTravel.updatedAt),
     };
   }
 

@@ -19,30 +19,32 @@ import {
 export class BusesService {
   constructor(private readonly kafka: KafkaRequestReplyClient) {}
 
-  listBuses(estado?: BusStatus, ids?: string[]): Promise<Bus[]> {
+  async listBuses(estado?: BusStatus, ids?: string[]): Promise<Bus[]> {
     const payload: { estado?: BusStatus; ids?: string[] } = {};
     if (estado) payload.estado = estado;
     if (ids?.length) payload.ids = ids;
-    return this.request<Bus[]>('buses.bus.list', payload);
+    const buses = await this.request<Bus[]>('buses.bus.list', payload);
+    return buses.map((bus) => ({ ...bus, updatedAt: new Date(bus.updatedAt) }));
   }
 
-  getBus(id: string): Promise<Bus> {
-    return this.request<Bus>('buses.bus.get', { id });
+  async getBus(id: string): Promise<Bus> {
+    const bus = await this.request<Bus>('buses.bus.get', { id });
+    return { ...bus, updatedAt: new Date(bus.updatedAt) };
   }
 
   listDrivers(): Promise<Driver[]> {
     return this.request<Driver[]>('buses.driver.list', {});
   }
 
-  createDriver(input: DriverInput): Promise<Driver> {
+  async createDriver(input: DriverInput): Promise<Driver> {
     return this.request<Driver>('buses.driver.create', input);
   }
 
-  createBus(input: BusInput): Promise<Bus> {
+  async createBus(input: BusInput): Promise<Bus> {
     return this.request<Bus>('buses.bus.create', input);
   }
 
-  changeBusStatus(id: string, estado: BusStatus): Promise<Bus> {
+  async changeBusStatus(id: string, estado: BusStatus): Promise<Bus> {
     return this.request<Bus>('buses.bus.change-status', { id, estado });
   }
 

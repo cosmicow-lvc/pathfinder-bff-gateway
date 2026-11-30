@@ -53,7 +53,7 @@ export class Bus {
   driver: Driver;
 
   @Field(() => GraphQLISODateTime)
-  updatedAt: string;
+  updatedAt: Date;
 }
 
 @InputType()

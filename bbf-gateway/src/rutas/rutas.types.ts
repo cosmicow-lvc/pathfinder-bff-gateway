@@ -91,10 +91,10 @@ export class Travel {
   activo: boolean;
 
   @Field(() => GraphQLISODateTime)
-  createdAt: string;
+  createdAt: Date;
 
   @Field(() => GraphQLISODateTime)
-  updatedAt: string;
+  updatedAt: Date;
 }
 
 @InputType()
@@ -167,8 +167,8 @@ export interface RawTravel {
   horaSalida: string;
   diasOperacion: number[];
   activo: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date | string;
+  updatedAt: Date | string;
 }
 
 @InputType('OptimizeRouteInput')
