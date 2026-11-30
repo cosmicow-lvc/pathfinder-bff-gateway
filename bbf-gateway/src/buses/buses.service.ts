@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { AppError, ErrorCode } from '../common/errors/app-error.js';
+import { AppError } from '../common/errors/app-error.js';
+import { fromKafkaEnvelope } from '../common/errors/mappers.js';
 import {
   KafkaRequestReplyClient,
   KafkaRequestTimeoutError,
@@ -13,14 +14,6 @@ import {
   KafkaEnvelope,
 } from './buses.types.js';
 
-const KAFKA_ERROR_CODES = new Set<ErrorCode>([
-  'BAD_REQUEST',
-  'NOT_FOUND',
-  'CONFLICT',
-  'BUS_NOT_FOUND',
-  'BUS_NOT_ACTIVE',
-  'INTERNAL',
-]);
 
 @Injectable()
 export class BusesService {
@@ -60,34 +53,7 @@ export class BusesService {
         unknown
       >(topic, payload);
 
-      if (!envelope || typeof envelope.ok !== 'boolean') {
-        throw new AppError(
-          'UPSTREAM_ERROR',
-          'El servicio de buses devolvió una respuesta inválida',
-        );
-      }
-      if (!envelope.ok) {
-        const code = envelope.error?.code;
-        if (code === 'CONFLICT') {
-          throw new AppError(
-            'CONFLICT',
-            envelope.error?.message ?? 'El recurso ya existe',
-          );
-        }
-        if (code && KAFKA_ERROR_CODES.has(code as ErrorCode)) {
-          throw new AppError(
-            code as ErrorCode,
-            code === 'INTERNAL'
-              ? 'Error interno del servidor'
-              : (envelope.error?.message ?? 'La solicitud no es válida'),
-          );
-        }
-        throw new AppError(
-          'UPSTREAM_ERROR',
-          'El servicio de buses no está disponible',
-        );
-      }
-      return envelope.data as T;
+      return fromKafkaEnvelope<T>(envelope, 'buses');
     } catch (error) {
       if (error instanceof KafkaRequestTimeoutError) {
         throw new AppError(

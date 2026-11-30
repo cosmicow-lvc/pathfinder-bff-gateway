@@ -52,12 +52,12 @@ export class AuthGuard implements CanActivate {
     const token = /^Bearer\s+(\S+)$/i.exec(authorization)?.[1];
 
     if (!token) {
-      throw new UnauthorizedException('A bearer access token is required');
+      throw new UnauthorizedException('Se requiere un token de acceso Bearer');
     }
 
     const correlationId = request.correlationId ?? getCorrelationId();
     if (!correlationId) {
-      throw new InternalServerErrorException('Correlation ID is unavailable');
+      throw new InternalServerErrorException('El identificador de correlación no está disponible');
     }
 
     const validation = await this.authGrpcClient.validateToken(
@@ -66,7 +66,7 @@ export class AuthGuard implements CanActivate {
     );
 
     if (!validation.valid || !validation.user) {
-      throw new UnauthorizedException('The access token is invalid');
+      throw new UnauthorizedException('El token de acceso no es válido');
     }
 
     request.user = validation.user;

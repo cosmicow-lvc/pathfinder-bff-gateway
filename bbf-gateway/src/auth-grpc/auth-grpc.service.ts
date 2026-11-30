@@ -3,6 +3,7 @@ import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import type { Observable } from 'rxjs';
+import { fromGrpcError } from '../common/errors/mappers.js';
 import { AUTH_GRPC_CLIENT } from './auth-grpc.constants.js';
 import type {
   AssignRoleRequest,
@@ -100,6 +101,10 @@ export class AuthGrpcClient implements OnModuleInit {
 
     const metadata = new Metadata();
     metadata.set('x-correlation-id', correlationId);
-    return firstValueFrom(call(metadata));
+    try {
+      return await firstValueFrom(call(metadata));
+    } catch (error) {
+      throw fromGrpcError(error);
+    }
   }
 }

@@ -5,7 +5,6 @@ import { KafkaRequestReplyClient } from '../kafka-request-reply/kafka-request-re
 import { KafkaRequestTimeoutError } from '../kafka-request-reply/kafka-request-reply.service.js';
 import {
   AppError,
-  ErrorCode,
 } from '../common/errors/app-error.js';
 import { getCorrelationId } from '../common/correlation/correlation.js';
 import {
@@ -29,15 +28,7 @@ import {
   UpdateTravelInput,
   TravelFilter,
 } from './rutas.types.js';
-
-const KAFKA_ERROR_CODES = new Set<ErrorCode>([
-  'BAD_REQUEST',
-  'NOT_FOUND',
-  'CONFLICT',
-  'BUS_NOT_FOUND',
-  'BUS_NOT_ACTIVE',
-  'INTERNAL',
-]);
+import { fromKafkaEnvelope } from '../common/errors/mappers.js';
 
 @Injectable()
 export class RutasService {
@@ -319,34 +310,7 @@ export class RutasService {
         unknown
       >(topic, payload);
 
-      if (!envelope || typeof envelope.ok !== 'boolean') {
-        throw new AppError(
-          'UPSTREAM_ERROR',
-          'El servicio de rutas devolvió una respuesta inválida',
-        );
-      }
-      if (!envelope.ok) {
-        const code = envelope.error?.code;
-        if (code === 'CONFLICT') {
-          throw new AppError(
-            'CONFLICT',
-            envelope.error?.message ?? 'El recurso ya existe',
-          );
-        }
-        if (code && KAFKA_ERROR_CODES.has(code as ErrorCode)) {
-          throw new AppError(
-            code as ErrorCode,
-            code === 'INTERNAL'
-              ? 'Error interno del servidor'
-              : (envelope.error?.message ?? 'La solicitud no es válida'),
-          );
-        }
-        throw new AppError(
-          'UPSTREAM_ERROR',
-          'El servicio de rutas no está disponible',
-        );
-      }
-      return envelope.data as T;
+      return fromKafkaEnvelope<T>(envelope, 'rutas');
     } catch (error) {
       if (error instanceof KafkaRequestTimeoutError) {
         throw new AppError(

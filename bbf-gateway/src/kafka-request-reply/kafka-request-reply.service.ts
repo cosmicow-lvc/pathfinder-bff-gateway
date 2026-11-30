@@ -13,6 +13,7 @@ import {
 } from './kafka-request-reply.constants.js';
 import { getCorrelationId } from '../common/correlation/correlation.js';
 import { randomUUID } from 'node:crypto';
+import { AppError } from '../common/errors/app-error.js';
 
 @Injectable()
 export class KafkaRequestReplyClient implements OnModuleInit, OnModuleDestroy {
@@ -73,7 +74,11 @@ export class KafkaRequestReplyClient implements OnModuleInit, OnModuleDestroy {
       if (error instanceof TimeoutError) {
         throw new KafkaRequestTimeoutError(topic, timeoutMs);
       }
-      throw error;
+      throw new AppError(
+        'UPSTREAM_ERROR',
+        'El servicio no está disponible',
+        error,
+      );
     }
   }
 }

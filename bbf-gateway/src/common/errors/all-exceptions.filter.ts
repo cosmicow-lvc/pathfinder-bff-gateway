@@ -9,6 +9,7 @@ import {
   GqlExceptionFilter,
 } from '@nestjs/graphql';
 import { GraphQLError } from 'graphql';
+import { randomUUID } from 'node:crypto';
 import { getCorrelationId } from '../correlation/correlation.js';
 import {
   AppError,
@@ -34,7 +35,7 @@ export class AllExceptionsFilter implements GqlExceptionFilter {
       req?: { correlationId?: string };
     }>();
     const correlationId =
-      getCorrelationId() ?? ctx?.req?.correlationId;
+      getCorrelationId() ?? ctx?.req?.correlationId ?? randomUUID();
     const { code, message } = this.normalize(exception);
 
     if (code === 'INTERNAL' || code === 'UPSTREAM_ERROR') {
@@ -57,7 +58,13 @@ export class AllExceptionsFilter implements GqlExceptionFilter {
     message: string;
   } {
     if (exception instanceof AppError) {
-      return { code: exception.code, message: exception.message };
+      return {
+        code: exception.code,
+        message:
+          exception.code === 'INTERNAL'
+            ? 'Error interno del servidor'
+            : exception.message,
+      };
     }
 
     if (exception instanceof HttpException) {
@@ -66,6 +73,36 @@ export class AllExceptionsFilter implements GqlExceptionFilter {
         return {
           code,
           message: 'Error interno del servidor',
+        };
+      }
+      if (code === 'BAD_REQUEST') {
+        return {
+          code,
+          message: 'Los datos proporcionados no son válidos',
+        };
+      }
+      if (code === 'UNAUTHENTICATED') {
+        return {
+          code,
+          message: 'La autenticación no es válida',
+        };
+      }
+      if (code === 'FORBIDDEN') {
+        return {
+          code,
+          message: 'No tienes permiso para realizar esta operación',
+        };
+      }
+      if (code === 'NOT_FOUND') {
+        return {
+          code,
+          message: 'El recurso solicitado no existe',
+        };
+      }
+      if (code === 'CONFLICT') {
+        return {
+          code,
+          message: 'El recurso ya existe',
         };
       }
       const response = exception.getResponse();

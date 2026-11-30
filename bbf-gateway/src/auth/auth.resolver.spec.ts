@@ -124,7 +124,7 @@ describe('AuthResolver', () => {
         correlationId: 'correlation-me',
         headers: { authorization: 'Bearer access-token' },
       }),
-    ).toThrow('The authenticated user is unavailable');
+    ).toThrow('El usuario autenticado no está disponible');
   });
 
   it('rejects me with an invalid request context', () => {
@@ -175,6 +175,6 @@ describe('AuthResolver', () => {
         correlationId: 'correlation-logout',
         headers: {},
       }),
-    ).rejects.toThrow('A bearer access token is required');
+    ).rejects.toThrow('Se requiere un token de acceso Bearer');
   });
 });

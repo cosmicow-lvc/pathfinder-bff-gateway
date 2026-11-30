@@ -1,12 +1,13 @@
 import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
-import { AxiosError, isAxiosError } from 'axios';
+import { isAxiosError } from 'axios';
 import { randomUUID } from 'node:crypto';
 import { firstValueFrom } from 'rxjs';
 import {
   OptimizeRequest,
   OptimizeResponse,
 } from './mcp-optimizer.types.js';
+import { fromHttpError } from '../common/errors/mappers.js';
 
 export type McpOptimizerErrorCode =
   | 'BAD_REQUEST'
@@ -65,54 +66,8 @@ export class McpOptimizerService {
       if (!isAxiosError(error)) {
         throw error;
       }
-      throw this.mapHttpError(error);
+      throw fromHttpError(error);
     }
   }
 
-  private mapHttpError(error: AxiosError<unknown>): McpOptimizerError {
-    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
-      return new McpOptimizerError('TIMEOUT', GENERIC_ERROR_MESSAGES.TIMEOUT, {
-        cause: error,
-      });
-    }
-
-    const body = error.response?.data;
-    if (typeof body === 'object' && body !== null && 'error' in body) {
-      const upstreamError = body.error;
-      if (
-        typeof upstreamError === 'object' &&
-        upstreamError !== null &&
-        'code' in upstreamError &&
-        typeof upstreamError.code === 'string' &&
-        upstreamError.code in MCP_ERROR_CODES
-      ) {
-        const code = MCP_ERROR_CODES[upstreamError.code];
-        const message =
-          code === 'INTERNAL'
-            ? GENERIC_ERROR_MESSAGES.INTERNAL
-            : 'message' in upstreamError &&
-                typeof upstreamError.message === 'string'
-              ? upstreamError.message
-              : GENERIC_ERROR_MESSAGES[code];
-        return new McpOptimizerError(code, message, { cause: error });
-      }
-    }
-
-    if (error.response?.status === 504) {
-      return new McpOptimizerError('TIMEOUT', GENERIC_ERROR_MESSAGES.TIMEOUT, {
-        cause: error,
-      });
-    }
-    if (error.response?.status === 500) {
-      return new McpOptimizerError('INTERNAL', GENERIC_ERROR_MESSAGES.INTERNAL, {
-        cause: error,
-      });
-    }
-
-    return new McpOptimizerError(
-      'UPSTREAM_ERROR',
-      GENERIC_ERROR_MESSAGES.UPSTREAM_ERROR,
-      { cause: error },
-    );
-  }
 }

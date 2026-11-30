@@ -39,7 +39,7 @@ export class AuthResolver {
   @Query(() => User, { name: 'me' })
   me(@Context('req') request: AuthGraphqlRequest): User {
     if (!request?.user) {
-      throw new UnauthorizedException('The authenticated user is unavailable');
+      throw new UnauthorizedException('El usuario autenticado no está disponible');
     }
     return this.toUser(request.user);
   }
@@ -50,7 +50,7 @@ export class AuthResolver {
     const token = /^Bearer\s+(\S+)$/i.exec(authorization)?.[1];
 
     if (!token) {
-      throw new UnauthorizedException('A bearer access token is required');
+      throw new UnauthorizedException('Se requiere un token de acceso Bearer');
     }
 
     const correlationId = this.requireCorrelationId(request);
