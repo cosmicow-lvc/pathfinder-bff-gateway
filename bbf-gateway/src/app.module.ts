@@ -18,12 +18,15 @@ import { CorrelationMiddleware } from './common/correlation/correlation.js';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
 import { AuthGuard } from './auth/auth.guard.js';
 import { Request, Response } from 'express';
+import { TimeScalar } from './common/scalars/time.scalar.js';
 
 @Module({
   imports: [
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
-      typePaths: ['./contracts/schema.graphql'],
+      autoSchemaFile: {
+        path: 'schema/schema.graphql',
+      },
       context: ({ req, res }: { req: Request; res: Response }) => ({
         req,
         res,
@@ -38,6 +41,7 @@ import { Request, Response } from 'express';
   controllers: [AppController],
   providers: [
     AppService,
+    TimeScalar,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],

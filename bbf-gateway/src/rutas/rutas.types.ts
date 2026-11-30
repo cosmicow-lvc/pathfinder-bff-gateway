@@ -1,6 +1,17 @@
-import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
+import {
+  Field,
+  GraphQLISODateTime,
+  ID,
+  InputType,
+  Int,
+  ObjectType,
+} from '@nestjs/graphql';
 import { Bus } from '../buses/buses.types.js';
-import { OptimizationCriterion } from '../mcp-optimizer/mcp-optimizer.types.js';
+import {
+  OptimizationCriterion,
+  OptimizationCriteria,
+} from '../mcp-optimizer/mcp-optimizer.types.js';
+import { TimeScalar } from '../common/scalars/time.scalar.js';
 
 @ObjectType('City')
 export class City {
@@ -70,7 +81,7 @@ export class Travel {
   @Field(() => Int)
   duracionMinutos: number;
 
-  @Field()
+  @Field(() => TimeScalar)
   horaSalida: string;
 
   @Field(() => [Int])
@@ -79,10 +90,10 @@ export class Travel {
   @Field()
   activo: boolean;
 
-  @Field()
+  @Field(() => GraphQLISODateTime)
   createdAt: string;
 
-  @Field()
+  @Field(() => GraphQLISODateTime)
   updatedAt: string;
 }
 
@@ -103,7 +114,7 @@ export class CreateTravelInput {
   @Field(() => Int)
   duracionMinutos: number;
 
-  @Field()
+  @Field(() => TimeScalar)
   horaSalida: string;
 
   @Field(() => [Int])
@@ -121,7 +132,7 @@ export class UpdateTravelInput {
   @Field(() => Int, { nullable: true })
   duracionMinutos?: number;
 
-  @Field({ nullable: true })
+  @Field(() => TimeScalar, { nullable: true })
   horaSalida?: string;
 
   @Field(() => [Int], { nullable: true })
@@ -160,10 +171,31 @@ export interface RawTravel {
   updatedAt: string;
 }
 
-export interface OptimizeRouteInput {
+@InputType('OptimizeRouteInput')
+export class OptimizeRouteInput {
+  @Field(() => ID)
   inicioId: string;
+
+  @Field(() => ID)
   destinoId: string;
+
+  @Field(() => OptimizationCriterion, {
+    nullable: true,
+    defaultValue: OptimizationCriteria.BALANCED,
+  })
   criterio?: OptimizationCriterion;
+}
+
+@ObjectType('OptimizationResult')
+export class OptimizationResult {
+  @Field(() => Travel)
+  recommended: Travel;
+
+  @Field()
+  justificacion: string;
+
+  @Field(() => [Travel])
+  alternativas: Travel[];
 }
 
 export interface KafkaEnvelope<T> {

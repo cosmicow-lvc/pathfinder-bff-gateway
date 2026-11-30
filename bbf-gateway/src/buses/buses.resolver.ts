@@ -1,10 +1,10 @@
-import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Roles } from '../auth/roles.decorator.js';
 import { BusesService } from './buses.service.js';
-import type { BusStatus } from './buses.types.js';
 import {
   Bus,
   BusInput,
+  BusStatus,
   Driver,
   DriverInput,
 } from './buses.types.js';
@@ -15,14 +15,14 @@ export class BusesResolver {
 
   @Query(() => [Bus], { name: 'buses' })
   buses(
-    @Args('estado', { type: () => String, nullable: true })
+    @Args('estado', { type: () => BusStatus, nullable: true })
     estado?: BusStatus,
   ): Promise<Bus[]> {
     return this.busesService.listBuses(estado);
   }
 
   @Query(() => Bus, { name: 'bus', nullable: true })
-  bus(@Args('id') id: string): Promise<Bus> {
+  bus(@Args('id', { type: () => ID }) id: string): Promise<Bus> {
     return this.busesService.getBus(id);
   }
 
@@ -50,8 +50,8 @@ export class BusesResolver {
   @Mutation(() => Bus, { name: 'changeBusStatus' })
   @Roles('ADMIN')
   changeBusStatus(
-    @Args('id') id: string,
-    @Args('estado', { type: () => String }) estado: BusStatus,
+    @Args('id', { type: () => ID }) id: string,
+    @Args('estado', { type: () => BusStatus }) estado: BusStatus,
   ): Promise<Bus> {
     return this.busesService.changeBusStatus(id, estado);
   }

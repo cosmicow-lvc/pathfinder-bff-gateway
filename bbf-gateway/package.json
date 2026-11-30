@@ -8,6 +8,8 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
+    "graphql:schema": "npm run build && node dist/generate-schema.js && node dist/validate-schema.js",
+    "graphql:validate": "npm run build && node dist/validate-schema.js",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",

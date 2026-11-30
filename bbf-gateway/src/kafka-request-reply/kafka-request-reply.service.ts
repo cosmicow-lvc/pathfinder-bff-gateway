@@ -33,6 +33,9 @@ export class KafkaRequestReplyClient implements OnModuleInit, OnModuleDestroy {
     for (const topic of this.requestTopics) {
       this.client.subscribeToResponseOf(topic);
     }
+    if (process.env.GRAPHQL_SCHEMA_ONLY === 'true') {
+      return;
+    }
     await this.client.connect();
   }
 

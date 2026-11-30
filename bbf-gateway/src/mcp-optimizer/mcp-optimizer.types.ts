@@ -1,5 +1,18 @@
-export type OptimizationCriterion = 'CHEAPEST' | 'FASTEST' | 'BALANCED';
-export type OptimizationCriteria = OptimizationCriterion;
+import { registerEnumType } from '@nestjs/graphql';
+import type { BusStatus } from '../buses/buses.types.js';
+
+export const OptimizationCriterion = {
+  CHEAPEST: 'CHEAPEST',
+  FASTEST: 'FASTEST',
+  BALANCED: 'BALANCED',
+} as const;
+
+export type OptimizationCriterion =
+  (typeof OptimizationCriterion)[keyof typeof OptimizationCriterion];
+
+export const OptimizationCriteria = OptimizationCriterion;
+
+registerEnumType(OptimizationCriterion, { name: 'OptimizationCriteria' });
 
 export interface OptimizeCity {
   id: string;
@@ -12,7 +25,7 @@ export interface OptimizeBus {
   id: string;
   patente: string;
   empresa: string;
-  estado: 'ACTIVO' | 'EN_MANTENCION' | 'INACTIVO';
+  estado: BusStatus;
 }
 
 export interface OptimizeTravelCandidate {

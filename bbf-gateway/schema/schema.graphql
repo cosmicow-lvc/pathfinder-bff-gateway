@@ -1,0 +1,186 @@
+type Role {
+  id: ID!
+  nombre: String!
+  descripcion: String
+}
+
+type User {
+  id: ID!
+  email: String!
+  nombre: String!
+  activo: Boolean!
+  roles: [Role!]!
+  createdAt: DateTime!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type AuthPayload {
+  accessToken: String!
+  refreshToken: String
+  expiresAt: DateTime!
+  user: User!
+}
+
+type Driver {
+  id: ID!
+  nombre: String!
+  telefono: String!
+  rut: String!
+  activo: Boolean!
+}
+
+type Bus {
+  id: ID!
+  patente: String!
+  empresa: String!
+  estado: BusStatus!
+  driver: Driver!
+  updatedAt: DateTime!
+}
+
+enum BusStatus {
+  ACTIVO
+  EN_MANTENCION
+  INACTIVO
+}
+
+type City {
+  id: ID!
+  nombre: String!
+  pais: String!
+  region: String!
+}
+
+type Ruta {
+  id: ID!
+  inicio: City!
+  destino: City!
+}
+
+type Travel {
+  id: ID!
+  ruta: Ruta!
+  bus: Bus!
+  costo: Int!
+  divisa: String!
+  duracionMinutos: Int!
+  horaSalida: Time!
+  diasOperacion: [Int!]!
+  activo: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type OptimizationResult {
+  recommended: Travel!
+  justificacion: String!
+  alternativas: [Travel!]!
+}
+
+"""Time in HH:mm format"""
+scalar Time
+
+type Query {
+  buses(estado: BusStatus): [Bus!]!
+  bus(id: ID!): Bus
+  drivers: [Driver!]!
+  optimizeRoute(input: OptimizeRouteInput!): OptimizationResult!
+  cities(pais: String): [City!]!
+  city(id: ID!): City
+  rutas(inicioId: ID, destinoId: ID): [Ruta!]!
+  ruta(id: ID!): Ruta
+  travels(filter: TravelFilter): [Travel!]!
+  travel(id: ID!): Travel
+}
+
+input OptimizeRouteInput {
+  inicioId: ID!
+  destinoId: ID!
+  criterio: OptimizationCriteria = BALANCED
+}
+
+enum OptimizationCriteria {
+  CHEAPEST
+  FASTEST
+  BALANCED
+}
+
+input TravelFilter {
+  inicioId: ID
+  destinoId: ID
+  soloActivos: Boolean = true
+  diaOperacion: Int
+}
+
+type Mutation {
+  register(input: RegisterInput!): AuthPayload!
+  login(input: LoginInput!): AuthPayload!
+  refreshToken(refreshToken: String!): AuthPayload!
+  createDriver(input: DriverInput!): Driver!
+  createBus(input: BusInput!): Bus!
+  changeBusStatus(id: ID!, estado: BusStatus!): Bus!
+  createCity(input: CityInput!): City!
+  updateCity(id: ID!, input: CityInput!): City!
+  deleteCity(id: ID!): Boolean!
+  createRuta(input: RutaInput!): Ruta!
+  deleteRuta(id: ID!): Boolean!
+  createTravel(input: CreateTravelInput!): Travel!
+  updateTravel(id: ID!, input: UpdateTravelInput!): Travel!
+}
+
+input RegisterInput {
+  email: String!
+  nombre: String!
+  password: String!
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+input DriverInput {
+  nombre: String!
+  telefono: String!
+  rut: String!
+}
+
+input BusInput {
+  patente: String!
+  empresa: String!
+  driverId: ID!
+}
+
+input CityInput {
+  nombre: String!
+  pais: String!
+  region: String!
+}
+
+input RutaInput {
+  inicioId: ID!
+  destinoId: ID!
+}
+
+input CreateTravelInput {
+  rutaId: ID!
+  busId: ID!
+  costo: Int!
+  divisa: String!
+  duracionMinutos: Int!
+  horaSalida: Time!
+  diasOperacion: [Int!]!
+}
+
+input UpdateTravelInput {
+  costo: Int
+  divisa: String
+  duracionMinutos: Int
+  horaSalida: Time
+  diasOperacion: [Int!]
+  activo: Boolean
+}

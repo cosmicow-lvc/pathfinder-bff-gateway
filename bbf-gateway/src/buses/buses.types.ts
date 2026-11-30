@@ -1,6 +1,21 @@
-import { Field, ID, InputType, ObjectType } from '@nestjs/graphql';
+import {
+  Field,
+  GraphQLISODateTime,
+  ID,
+  InputType,
+  ObjectType,
+  registerEnumType,
+} from '@nestjs/graphql';
 
-export type BusStatus = 'ACTIVO' | 'EN_MANTENCION' | 'INACTIVO';
+export const BusStatus = {
+  ACTIVO: 'ACTIVO',
+  EN_MANTENCION: 'EN_MANTENCION',
+  INACTIVO: 'INACTIVO',
+} as const;
+
+export type BusStatus = (typeof BusStatus)[keyof typeof BusStatus];
+
+registerEnumType(BusStatus, { name: 'BusStatus' });
 
 @ObjectType('Driver')
 export class Driver {
@@ -31,13 +46,13 @@ export class Bus {
   @Field()
   empresa: string;
 
-  @Field(() => String)
+  @Field(() => BusStatus)
   estado: BusStatus;
 
   @Field(() => Driver)
   driver: Driver;
 
-  @Field()
+  @Field(() => GraphQLISODateTime)
   updatedAt: string;
 }
 
