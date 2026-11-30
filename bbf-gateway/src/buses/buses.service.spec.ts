@@ -56,7 +56,7 @@ describe('BusesService', () => {
     expect(kafka.request).toHaveBeenNthCalledWith(
       2,
       'buses.bus.get',
-      { id: 'bus-1' },
+      { busId: 'bus-1' },
     );
     expect(kafka.request).toHaveBeenNthCalledWith(
       3,
