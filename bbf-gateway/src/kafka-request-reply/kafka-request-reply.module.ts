@@ -1,19 +1,17 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { ClientKafka } from '@nestjs/microservices';
+import {
+  KAFKA_REQUEST_REPLY_CLIENT,
+  KAFKA_REQUEST_REPLY_OPTIONS,
+  type KafkaRequestReplyModuleOptions,
+} from './kafka-request-reply.constants.js';
 import { KafkaRequestReplyClient } from './kafka-request-reply.service.js';
 
-export const KAFKA_REQUEST_REPLY_OPTIONS = Symbol(
-  'KAFKA_REQUEST_REPLY_OPTIONS',
-);
-export const KAFKA_REQUEST_REPLY_CLIENT = Symbol('KAFKA_REQUEST_REPLY_CLIENT');
-
-export interface KafkaRequestReplyModuleOptions {
-  clientId: string;
-  brokers: string[];
-  groupId: string;
-  requestTopics: string[];
-  defaultTimeoutMs?: number;
-}
+export {
+  KAFKA_REQUEST_REPLY_CLIENT,
+  KAFKA_REQUEST_REPLY_OPTIONS,
+  type KafkaRequestReplyModuleOptions,
+};
 
 @Module({})
 export class KafkaRequestReplyModule {

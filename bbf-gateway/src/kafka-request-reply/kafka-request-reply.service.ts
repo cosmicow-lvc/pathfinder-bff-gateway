@@ -10,7 +10,7 @@ import {
   KAFKA_REQUEST_REPLY_CLIENT,
   KAFKA_REQUEST_REPLY_OPTIONS,
   KafkaRequestReplyModuleOptions,
-} from './kafka-request-reply.module.js';
+} from './kafka-request-reply.constants.js';
 import { getCorrelationId } from '../common/correlation/correlation.js';
 import { randomUUID } from 'node:crypto';
 
