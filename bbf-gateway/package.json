@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@apollo/server": "^5.5.2",
+    "@as-integrations/express5": "^1.1.2",
     "@grpc/grpc-js": "^1.14.7",
     "@grpc/proto-loader": "^0.8.1",
     "@nestjs/apollo": "^14.2.2",
