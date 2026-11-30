@@ -234,6 +234,7 @@ export class RutasService {
   async createTravel(input: CreateTravelInput): Promise<Travel> {
     const maxRetries = 3;
     const baseDelayMs = 800;
+    const retryableCodes = ['BAD_REQUEST', 'BUS_NOT_FOUND', 'BUS_NOT_ACTIVE'];
 
     let lastError: Error | undefined;
     for (let attempt = 0; attempt < maxRetries; attempt++) {
@@ -247,9 +248,7 @@ export class RutasService {
         lastError = error as Error;
         if (
           error instanceof AppError &&
-          (error.code === 'BAD_REQUEST' ||
-            error.code === 'BUS_NOT_FOUND' ||
-            error.code === 'BUS_NOT_ACTIVE') &&
+          retryableCodes.includes(error.code) &&
           attempt < maxRetries - 1
         ) {
           await new Promise((resolve) =>
@@ -260,7 +259,7 @@ export class RutasService {
         throw error;
       }
     }
-    throw lastError ?? new AppError('UPSTREAM_ERROR', 'No se pudo crear el travel');
+    throw lastError ?? new AppError('UPSTREAM_ERROR', 'No se pudo crear el travel después de varios intentos');
   }
 
   async updateTravel(
