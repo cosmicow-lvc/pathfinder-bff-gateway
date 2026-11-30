@@ -82,29 +82,36 @@ export class RutasService {
         );
       }
 
+      if (travels.length === 0) {
+        throw new AppError(
+          'NOT_FOUND',
+          'No existen viajes activos para la ruta indicada',
+        );
+      }
+
       const optimizerRequest: OptimizeRequest = {
         ...(input.criterio ? { criterio: input.criterio } : {}),
         inicio: {
-          id: inicio.id,
+          id: String(inicio.id),
           nombre: inicio.nombre,
           pais: inicio.pais,
           region: inicio.region,
         },
         destino: {
-          id: destino.id,
+          id: String(destino.id),
           nombre: destino.nombre,
           pais: destino.pais,
           region: destino.region,
         },
         travels: travels.map((travel) => ({
-          id: travel.id,
+          id: String(travel.id),
           costo: travel.costo,
           divisa: travel.divisa,
           duracionMinutos: travel.duracionMinutos,
           horaSalida: travel.horaSalida,
           diasOperacion: travel.diasOperacion,
           bus: {
-            id: travel.bus.id,
+            id: String(travel.bus.id),
             patente: travel.bus.patente,
             empresa: travel.bus.empresa,
             estado: travel.bus.estado,
@@ -156,22 +163,26 @@ export class RutasService {
     }
   }
 
-  listCities(pais?: string): Promise<City[]> {
-    return this.request<City[]>('rutas.city.list', {
+  async listCities(pais?: string): Promise<City[]> {
+    const cities = await this.request<City[]>('rutas.city.list', {
       ...(pais ? { pais } : {}),
     });
+    return cities.map((city) => this.normalizeCity(city));
   }
 
-  getCity(id: string): Promise<City> {
-    return this.request<City>('rutas.city.get', { id });
+  async getCity(id: string): Promise<City> {
+    const city = await this.request<City>('rutas.city.get', { id });
+    return this.normalizeCity(city);
   }
 
-  createCity(input: CityInput): Promise<City> {
-    return this.request<City>('rutas.city.create', input);
+  async createCity(input: CityInput): Promise<City> {
+    const city = await this.request<City>('rutas.city.create', input);
+    return this.normalizeCity(city);
   }
 
-  updateCity(id: string, input: CityInput): Promise<City> {
-    return this.request<City>('rutas.city.update', { id, ...input });
+  async updateCity(id: string, input: CityInput): Promise<City> {
+    const city = await this.request<City>('rutas.city.update', { id, ...input });
+    return this.normalizeCity(city);
   }
 
   deleteCity(id: string): Promise<boolean> {
@@ -246,6 +257,13 @@ export class RutasService {
       { id, ...input },
     );
     return this.hydrateTravel(rawTravel);
+  }
+
+  private normalizeCity(city: City): City {
+    return {
+      ...city,
+      id: String(city.id),
+    };
   }
 
   private async hydrateTravels(rawTravels: RawTravel[]): Promise<Travel[]> {
