@@ -80,7 +80,9 @@ export class AuthGuard implements CanActivate {
     if (
       requiredRoles.length > 0 &&
       !requiredRoles.some((requiredRole) =>
-        validation.user?.roles.some((role) => role.nombre === requiredRole),
+        validation.user?.roles.some(
+          (role) => role.nombre.toUpperCase() === requiredRole.toUpperCase(),
+        ),
       )
     ) {
       throw new ForbiddenException('You do not have the required role');
