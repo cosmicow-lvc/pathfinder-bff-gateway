@@ -27,7 +27,7 @@ export class BusesService {
   }
 
   getBus(id: string): Promise<Bus> {
-    return this.request<Bus>('buses.bus.get', { id });
+    return this.request<Bus>('buses.bus.get', { busId: id });
   }
 
   listDrivers(): Promise<Driver[]> {
