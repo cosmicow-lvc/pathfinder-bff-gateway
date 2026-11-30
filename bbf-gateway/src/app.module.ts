@@ -23,7 +23,9 @@ import { Request, Response } from 'express';
   imports: [
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
-      typePaths: ['./contracts/schema.graphql'],
+      autoSchemaFile: {
+        path: 'schema/schema.graphql',
+      },
       context: ({ req, res }: { req: Request; res: Response }) => ({
         req,
         res,
