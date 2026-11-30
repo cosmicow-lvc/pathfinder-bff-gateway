@@ -26,7 +26,7 @@ if (!authProtoPath) {
         options: {
           package: 'auth.v1',
           protoPath: authProtoPath,
-          url: process.env.AUTH_GRPC_URL?.trim() || 'ms-auth:5000',
+          url: process.env.AUTH_GRPC_URL?.trim() || 'ms-auth:8080',
         },
       },
     ]),
