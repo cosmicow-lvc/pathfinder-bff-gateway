@@ -10,7 +10,7 @@ import { AuthGuard } from './auth.guard.js';
 import { Public } from './public.decorator.js';
 import { Roles } from './roles.decorator.js';
 import type { User } from '../auth-grpc/auth-grpc.types.js';
-import type { AuthGrpcClient } from '../auth-grpc/auth-grpc.service.js';
+import { AuthGrpcClient } from '../auth-grpc/auth-grpc.service.js';
 
 describe('AuthGuard', () => {
   const user: User = {
@@ -38,14 +38,14 @@ describe('AuthGuard', () => {
     const authGrpcClient: Pick<AuthGrpcClient, 'validateToken'> = {
       validateToken,
     };
-    const guard = new AuthGuard(authGrpcClient, new Reflector());
+    const guard = new AuthGuard(authGrpcClient as unknown as AuthGrpcClient, new Reflector());
     const resolver = { operation: () => undefined };
     const executionContext = {
       getArgs: () => [undefined, undefined, { req: request }, undefined],
       getClass: () => resolver.constructor,
       getHandler: () => resolver.operation,
       getType: () => 'graphql',
-    } as ExecutionContext;
+    } as unknown as ExecutionContext;
 
     return { guard, executionContext, validateToken, resolver };
   }
@@ -142,3 +142,18 @@ describe('AuthGuard', () => {
     await expect(guard.canActivate(executionContext)).resolves.toBe(true);
   });
 });
+
+it('resolves dependencies via NestJS DI container', async () => {
+    const { Test } = await import('@nestjs/testing');
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        AuthGuard,
+        {
+          provide: AuthGrpcClient,
+          useValue: { validateToken: vi.fn() },
+        },
+      ],
+    }).compile();
+
+    expect(moduleRef.get(AuthGuard)).toBeInstanceOf(AuthGuard);
+  });

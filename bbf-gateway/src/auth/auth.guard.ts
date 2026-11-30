@@ -2,6 +2,7 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
+  Inject,
   Injectable,
   InternalServerErrorException,
   UnauthorizedException,
@@ -27,6 +28,7 @@ interface GraphqlContext {
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
+    @Inject(AuthGrpcClient)
     private readonly authGrpcClient: Pick<AuthGrpcClient, 'validateToken'>,
     private readonly reflector: Reflector,
   ) {}
