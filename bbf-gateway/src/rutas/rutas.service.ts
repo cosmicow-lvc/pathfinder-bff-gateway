@@ -232,11 +232,35 @@ export class RutasService {
   }
 
   async createTravel(input: CreateTravelInput): Promise<Travel> {
-    const rawTravel = await this.request<RawTravel>(
-      'rutas.travel.create',
-      input,
-    );
-    return this.hydrateTravel(rawTravel);
+    const maxRetries = 3;
+    const baseDelayMs = 800;
+
+    let lastError: Error | undefined;
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      try {
+        const rawTravel = await this.request<RawTravel>(
+          'rutas.travel.create',
+          input,
+        );
+        return this.hydrateTravel(rawTravel);
+      } catch (error) {
+        lastError = error as Error;
+        if (
+          error instanceof AppError &&
+          (error.code === 'BAD_REQUEST' ||
+            error.code === 'BUS_NOT_FOUND' ||
+            error.code === 'BUS_NOT_ACTIVE') &&
+          attempt < maxRetries - 1
+        ) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, baseDelayMs * (attempt + 1)),
+          );
+          continue;
+        }
+        throw error;
+      }
+    }
+    throw lastError ?? new AppError('UPSTREAM_ERROR', 'No se pudo crear el travel');
   }
 
   async updateTravel(
